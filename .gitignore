@@ -1,0 +1,11 @@
+build/
+dist/
+out/
+.vs/
+*.log
+*.bak
+*.user
+*.pdb
+*.ilk
+*.obj
+*.tlog
