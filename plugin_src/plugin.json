@@ -1,7 +1,7 @@
 {
   "name": "computer-use-for-windows-cpp",
   "displayName": "Computer Use for Windows (C++)",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "zero_and_zero",
   "description": "Inspect and automate Windows 10/11 desktop apps with native screenshots, UI Automation and guarded input.",
   "logo": "assets/icon.jpg",

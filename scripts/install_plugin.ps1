@@ -65,6 +65,14 @@ $pluginSrc = if (Test-Path (Join-Path $SourceRoot "plugin_src\plugin.json")) {
     throw "Cannot find plugin.json in $SourceRoot or $SourceRoot\plugin_src."
 }
 
+$workflow = "skills/computer-use-for-windows-cpp/references/ai_apps_workflow.md"
+$workflowHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $pluginSrc $workflow)).Hash
+$sums = Join-Path $pluginSrc "SHA256SUMS.txt"
+if ((Test-Path -LiteralPath $sums) -and
+    ((Get-Content -LiteralPath $sums -Encoding UTF8) -notcontains "$workflowHash  $workflow")) {
+    throw "Missing or mismatched SHA-256 entry for $workflow."
+}
+
 $hooksPath = Join-Path $pluginSrc "hooks.json"
 $destHooks = Join-Path $destRoot "hooks.json"
 Get-Content -Raw -Encoding UTF8 -LiteralPath $hooksPath | ConvertFrom-Json | Out-Null
@@ -90,6 +98,9 @@ foreach ($sub in @("rules", "skills", "assets", "agents")) {
     if (Test-Path $srcSub) {
         Copy-Item $srcSub $targetSub -Recurse -Force
     }
+}
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $destRoot $workflow)).Hash -ne $workflowHash) {
+    throw "Installed SHA-256 mismatch for $workflow."
 }
 Copy-Item $ExePath $destExe -Force
 
@@ -126,6 +137,6 @@ if ($LASTEXITCODE -ne 0) {
     throw "Installed binary --self-test failed with exit code $LASTEXITCODE."
 }
 
-Write-Host "`nInstalled native Antigravity plugin (v1.0.1 by zero_and_zero) to:"
+Write-Host "`nInstalled native Antigravity plugin (v1.0.2 by zero_and_zero) to:"
 Write-Host "  $destRoot"
 Write-Host "`nNext: Restart Antigravity, open Plugins / Customizations, and confirm 'computer-use-for-windows-cpp' is enabled."

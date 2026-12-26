@@ -33,7 +33,7 @@ using json = nlohmann::json;
 namespace {
 
 constexpr const char* kServerName = "computer-use-for-windows-cpp";
-constexpr const char* kServerVersion = "1.0.1";
+constexpr const char* kServerVersion = "1.0.2";
 constexpr const char* kServerAuthor = "zero_and_zero";
 constexpr const char* kLatestProtocolVersion = "2025-11-25";
 constexpr std::size_t kMaxRequestLineBytes = 4u * 1024u * 1024u;
@@ -807,7 +807,7 @@ int run_self_test(
     std::string err;
     const auto snap = win_cua::query_monitors(dpi_awareness, err);
     if (!err.empty()) {
-        const json fail = {{"stage", "v1.0.1"}, {"ok", false}, {"error", err}};
+        const json fail = {{"stage", "v1.0.2"}, {"ok", false}, {"error", err}};
         std::string out = fail.dump(2) + "\n";
         std::fwrite(out.data(), 1, out.size(), stdout);
         return 1;
@@ -858,7 +858,7 @@ int run_self_test(
     const bool all_ok = grid_ok && hints_ok && build_tools_list().size() == 16 && exe_policy_ok && delphi_wrapper_ok && uia_ok && (sizeof(INPUT) == 40);
     
     const json report = {
-        {"stage", "v1.0.1"},
+        {"stage", "v1.0.2"},
         {"ok", all_ok},
         {"server", kServerName},
         {"version", kServerVersion},
@@ -907,7 +907,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
 
     Logger logger;
-    logger.info(std::string("v1.0.1 stdio server started (dpi=") + dpi_awareness +
+    logger.info(std::string("v1.0.2 stdio server started (dpi=") + dpi_awareness +
                 ", gdiplus=" + (gdiplus.ok() ? "ok" : "fail") + ")");
 
     StdinLineReader reader;

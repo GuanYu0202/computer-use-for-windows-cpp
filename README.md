@@ -3,7 +3,7 @@
 [繁體中文](#繁體中文) | [English](#english)
 
 > Computer Use for Antigravity IDE (Windows 10/11)
-> **Author / 作者：** zero_and_zero | **Version / 版本：** v1.0.1 | **License / 授權：** MIT
+> **Author / 作者：** zero_and_zero | **Version / 版本：** v1.0.2 | **License / 授權：** MIT
 
 <p align="center">
   <img src="./plugin_src/assets/icon.jpg" width="128" alt="computer-use-for-windows-cpp icon" />
@@ -16,7 +16,9 @@
 
 這是一套以純 C++20 撰寫的 **Windows 10/11 原生桌面 GUI 自動化外掛與 MCP 伺服器**（專為 Antigravity 設計）。採用單一可執行檔與靜態連結（`/MT`），無需安裝 Python、Node.js 或 Visual C++ 轉散發套件即可運作，能讓 AI Agent 依自然語言目標自主觀測並操作各式原生桌面軟體——包含經典 Win32、Delphi VCL（如 **Dev-C++ 5.11**）、MFC、UWP/XAML、Qt 與 SDL 視窗。
 
-### v1.0.1
+### v1.0.2
+
+同一視窗內已知的操作合併成一次 `run_steps`，只在定位、對話框或等待結果時停下核對。長回覆優先整段複製，省去逐段捲動與截圖。AI 應用工作流手冊 `ai_apps_workflow.md` 說明模型與思考強度核對、附件就緒檢查，以及 Codex 專案路徑確認。
 
 純檔案與建置工作優先用 CLI。多步驟桌面測試可交給 `win-gui-operator`，只回傳摘要與最終驗證畫面。技能依情境讀取 `references/` 下的傳統視窗、XAML、畫布與錯誤復原指南。
 
@@ -41,7 +43,7 @@
 
 ### 快速安裝（從 GitHub Releases 下載，免安裝編譯環境）
 
-1. 前往本專案的 **Releases** 頁面下載 `computer-use-for-windows-cpp-1.0.1-win64.zip` 並解壓縮。
+1. 前往本專案的 **Releases** 頁面下載 `computer-use-for-windows-cpp-1.0.2-win64.zip` 並解壓縮。
 2. **完全關閉 Antigravity** 桌面版／IDE。
 3. 在解壓縮後的資料夾開啟 PowerShell，執行：
    ```powershell
@@ -57,7 +59,7 @@
 ```powershell
 & "$env:USERPROFILE\.gemini\config\plugins\computer-use-for-windows-cpp\bin\computer-use-for-windows-cpp.exe" --self-test
 ```
-預期輸出包含 `"ok": true`、`"version": "1.0.1"`、`"tool_count": 16` 與 `"overlay_wda_exclude_from_capture": true`。
+預期輸出包含 `"ok": true`、`"version": "1.0.2"`、`"tool_count": 16` 與 `"overlay_wda_exclude_from_capture": true`。
 
 接著在 Antigravity 開啟新對話，直接用自然語言測試（無須撰寫任何操作步驟）：
 - 「打開小畫家，選紅色畫筆在畫布中央畫一個三角形和一條橫線，不要存檔，截圖讓我確認。」
@@ -95,7 +97,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\package_release.ps1
 
 A zero-dependency, single-executable C++20 MCP server and native Antigravity plugin that enables AI agents to autonomously inspect and operate native Windows 10/11 desktop applications — including legacy Win32, Delphi VCL (**Dev-C++ 5.11**), MFC, UWP/XAML, Qt, and SDL windows — directly from natural-language prompts.
 
-### v1.0.1
+### v1.0.2
+
+Phase-level macros group predictable actions in one window into a single `run_steps` call. Verify new targets, dialogs and asynchronous results at phase boundaries. Copy long replies in full. The AI app guide (`ai_apps_workflow.md`) covers model and effort checks, upload readiness and Codex project paths.
 
 Prefer CLI for headless tasks. Delegate multi-step desktop tests to `win-gui-operator` for a short result and final evidence. The skill loads legacy, XAML, canvas and recovery playbooks from `references/` on demand.
 
@@ -120,7 +124,7 @@ Set `"draw_grid": true` on `take_screenshot` for image-only ticks in original 0.
 
 ### Quick Install (From GitHub Releases — No Build Tools Needed)
 
-1. Download `computer-use-for-windows-cpp-1.0.1-win64.zip` from the **Releases** page and extract it.
+1. Download `computer-use-for-windows-cpp-1.0.2-win64.zip` from the **Releases** page and extract it.
 2. Close **Antigravity** completely.
 3. Open PowerShell in the extracted folder and run:
    ```powershell
@@ -136,7 +140,7 @@ Run the non-destructive built-in self-test (does not move the mouse or type):
 ```powershell
 & "$env:USERPROFILE\.gemini\config\plugins\computer-use-for-windows-cpp\bin\computer-use-for-windows-cpp.exe" --self-test
 ```
-Expected: `"ok": true`, `"version": "1.0.1"`, `"tool_count": 16`, `"overlay_wda_exclude_from_capture": true`.
+Expected: `"ok": true`, `"version": "1.0.2"`, `"tool_count": 16`, `"overlay_wda_exclude_from_capture": true`.
 
 Try a zero-hint natural-language prompt in a new Antigravity chat:
 - `"Open Paint, select a red brush, draw a triangle and a horizontal line in the center of the canvas without saving, and show me a screenshot."`
