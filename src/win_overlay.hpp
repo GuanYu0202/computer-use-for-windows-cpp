@@ -31,6 +31,8 @@ using std::min;
 
 namespace win_cua::overlay {
 
+inline constexpr UINT kMsgHideNow = WM_APP + 103;
+
 enum class RippleKind : int {
     LeftClick = 0,
     RightClick = 1,
@@ -162,7 +164,6 @@ public:
 private:
     static constexpr UINT kMsgUpdateBorder = WM_APP + 101;
     static constexpr UINT kMsgStartRipple  = WM_APP + 102;
-    static constexpr UINT kMsgHideNow      = WM_APP + 103;
     static constexpr UINT kMsgShutdown     = WM_APP + 104;
 
     static constexpr UINT_PTR kTimerBorderHide = 1;

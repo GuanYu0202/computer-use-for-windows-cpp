@@ -1,7 +1,15 @@
 {
   "name": "computer-use-for-windows-cpp",
-  "version": "1.0.0",
+  "displayName": "Computer Use for Windows (C++)",
+  "version": "1.0.1",
   "author": "zero_and_zero",
-  "description": "Computer Use for Antigravity (Windows 10/11)",
-  "logo": "assets/icon.jpg"
+  "description": "Inspect and automate Windows 10/11 desktop apps with native screenshots, UI Automation and guarded input.",
+  "logo": "assets/icon.jpg",
+  "homepage": "https://github.com/GuanYu0202/computer-use-for-windows-cpp",
+  "repository": "https://github.com/GuanYu0202/computer-use-for-windows-cpp",
+  "suggestedPrompts": [
+    "Compile and verify Hello World in Dev-C++.",
+    "Draw a triangle in Paint without saving.",
+    "Check 7 × 8 in Calculator and show the result."
+  ]
 }

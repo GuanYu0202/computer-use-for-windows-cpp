@@ -396,7 +396,7 @@ inline std::optional<json> focus_window_by_hwnd(
     const auto self_elev = is_self_elevated();
     const auto target_elev = is_pid_elevated(pid);
     if (self_elev.has_value() && !(*self_elev) && target_elev.has_value() && *target_elev) {
-        error_out = "UIPI blocked: target window is elevated (Administrator) while this server is non-elevated.";
+        error_out = "UIPI blocked: target window is elevated (Administrator) while this server is non-elevated. hint: Stop and notify the user. Do not retry elevated input.";
         return std::nullopt;
     }
 
@@ -462,6 +462,7 @@ inline std::optional<json> focus_window_by_hwnd(
         {"target", info.has_value() ? *info : json(nullptr)},
         {"note", focused ? "OK" : "Windows blocked foreground activation or target window rejected focus."},
     };
+    if (!focused) out["hint"] = "Check elevation and activate the taskbar entry or title bar before retrying.";
     if (resolved_hwnd != raw_hwnd) {
         out["redirected_from_hwnd"] = raw_hwnd;
     }

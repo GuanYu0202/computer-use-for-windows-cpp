@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(computer-use-for-windows-cpp VERSION 1.0.0 LANGUAGES CXX)
+project(computer-use-for-windows-cpp VERSION 1.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,12 +17,15 @@ add_executable(computer-use-for-windows-cpp
     src/win_overlay.hpp
     src/win_capture.hpp
     src/safety.hpp
+    src/win_hooks.hpp
     src/win_input.hpp
     src/win_batch.hpp
     src/win_uia.hpp
     app.manifest
     version.rc
 )
+
+target_include_directories(computer-use-for-windows-cpp PRIVATE src)
 
 target_include_directories(computer-use-for-windows-cpp SYSTEM PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/third_party"

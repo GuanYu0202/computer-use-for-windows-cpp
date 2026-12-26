@@ -129,6 +129,7 @@ struct CaptureRequest {
     int x2 = 1000;
     int y2 = 1000;
     bool show_cursor = true;
+    bool draw_grid = false;
     int max_width = 1280;
     int max_height = 1280;
     std::string format = "jpeg";  // "jpeg" or "png"
@@ -341,6 +342,51 @@ inline void draw_pill_label(
     g.DrawString(text.c_str(), -1, &font, Gdiplus::PointF(rx + kPadX, ry + kPadY), sf, &fg);
 }
 
+inline int grid_step(const CaptureRequest& req) {
+    const int span = std::max(req.x2 - req.x1, req.y2 - req.y1);
+    return span > 600 ? 100 : (span > 300 ? 50 : 25);
+}
+
+// Use the same rounded source pixel as mouse input, including negative monitor origins.
+inline int grid_pixel(int tick, int origin, int extent, int start, int length, int output) {
+    std::string err;
+    const auto px = norm_to_pixel_coord(tick, origin, extent, "tick", err);
+    if (!px || length <= 1 || output <= 1) return 0;
+    return static_cast<int>(std::lround(static_cast<double>(*px - start) * (output - 1) / (length - 1)));
+}
+
+inline bool draw_capture_grid(Gdiplus::Graphics& g, const CaptureRequest& req,
+                              const RectPx& target, const RectPx& crop, int w, int h) {
+    const int step = grid_step(req);
+    Gdiplus::Pen pen(Gdiplus::Color(100, 0, 200, 255), 1.0f);
+    g.SetSmoothingMode(Gdiplus::SmoothingModeNone);
+    g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeNone);
+    g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+    // Draw both axes before labels. Skip labels that would collide on small captures.
+    for (bool labels : {false, true}) {
+        for (bool x : {true, false}) {
+            const int lo = x ? req.x1 : req.y1;
+            const int hi = x ? req.x2 : req.y2;
+            int next = x ? 0 : 21;
+            for (int t = ((lo + step - 1) / step) * step; t <= hi; t += step) {
+                const int p = x ? grid_pixel(t, target.left, target.width(), crop.left, crop.width(), w)
+                                : grid_pixel(t, target.top, target.height(), crop.top, crop.height(), h);
+                if (!labels) {
+                    if (g.DrawLine(&pen, x ? p : 0, x ? 0 : p, x ? p : w - 1, x ? h - 1 : p) != Gdiplus::Ok)
+                        return false;
+                } else if (w >= 42 && h >= 21) {
+                    const int pos = x ? std::clamp(p - 20, 0, w - 42) : std::clamp(p - 10, 0, h - 21);
+                    if (pos < next) continue;
+                    draw_pill_label(g, x ? static_cast<float>(pos) : 0.0f,
+                                    x ? 0.0f : static_cast<float>(pos), std::to_wstring(t), false, false);
+                    next = pos + (x ? 42 : 21);
+                }
+            }
+        }
+    }
+    return g.GetLastStatus() == Gdiplus::Ok;
+}
+
 inline std::optional<CaptureResult> capture_screen(
     const MonitorSnapshot& snap,
     const CaptureRequest& req,
@@ -518,7 +564,12 @@ inline std::optional<CaptureResult> capture_screen(
     }
 
     const bool is_zoomed = (req.x1 != 0 || req.y1 != 0 || req.x2 != 1000 || req.y2 != 1000);
-    if (is_zoomed || target->is_virtual) {
+    if (req.draw_grid) {
+        if (!draw_capture_grid(g, req, target->rect_px, *region_px, dst_w, dst_h)) {
+            error_out = "GDI+ grid rendering failed.";
+            return std::nullopt;
+        }
+    } else if (is_zoomed || target->is_virtual) {
         const auto tl_w = utf8_to_wide(
             target->id + " (" + std::to_string(req.x1) + "," + std::to_string(req.y1) + ")"
         );
@@ -553,6 +604,10 @@ inline std::optional<CaptureResult> capture_screen(
         {"cursor", cursor_json},
         {"raw_saved_path", raw_saved_path},
     };
+    if (req.draw_grid) {
+        res.metadata["grid_enabled"] = true;
+        res.metadata["grid_step_norm"] = grid_step(req);
+    }
     if (!raw_save_error.is_null()) {
         res.metadata["raw_save_error"] = raw_save_error;
     }
@@ -757,7 +812,8 @@ inline std::optional<CaptureResult> capture_window_by_hwnd(
         res.metadata["redirected_from_hwnd"] = original_hwnd;
     }
     if (likely_blank) {
-        res.metadata["warning"] = "Captured window appears solid black (possible GPU/DRM overlay). Fallback: focus_window + take_screenshot.";
+        res.metadata["warning"] = "Captured window appears solid black (possible GPU/DRM overlay).";
+        res.metadata["hint"] = "Use focus_window then take_screenshot on the target monitor.";
     }
     if (!raw_save_error.is_null()) {
         res.metadata["raw_save_error"] = raw_save_error;

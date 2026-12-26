@@ -1,8 +1,8 @@
 #include <winver.h>
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION 1,0,1,0
+ PRODUCTVERSION 1,0,1,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -19,12 +19,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "zero_and_zero\0"
             VALUE "FileDescription", "Computer Use for Windows (Native C++20 MCP Server)\0"
-            VALUE "FileVersion", "1.0.0.0\0"
+            VALUE "FileVersion", "1.0.1.0\0"
             VALUE "InternalName", "computer-use-for-windows-cpp\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 zero_and_zero\0"
             VALUE "OriginalFilename", "computer-use-for-windows-cpp.exe\0"
             VALUE "ProductName", "computer-use-for-windows-cpp\0"
-            VALUE "ProductVersion", "1.0.0.0\0"
+            VALUE "ProductVersion", "1.0.1.0\0"
         END
     END
     BLOCK "VarFileInfo"

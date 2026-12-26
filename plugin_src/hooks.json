@@ -1,0 +1,23 @@
+{
+  "anti-cu-desktop": {
+    "PreToolUse": [
+      {
+        "matcher": "^computer-use-for-windows-cpp_anti-cu_.*$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".\\bin\\computer-use-for-windows-cpp.exe --hook-pre-tool",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": ".\\bin\\computer-use-for-windows-cpp.exe --hook-stop",
+        "timeout": 2
+      }
+    ]
+  }
+}

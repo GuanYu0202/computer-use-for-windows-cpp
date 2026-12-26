@@ -3,6 +3,7 @@ param(
     [string]$SourceRoot = "",
     [string]$ExePath = "",
     [switch]$DisableOverlay,
+    [switch]$DisableHooks,
     [switch]$Uninstall
 )
 
@@ -64,6 +65,9 @@ $pluginSrc = if (Test-Path (Join-Path $SourceRoot "plugin_src\plugin.json")) {
     throw "Cannot find plugin.json in $SourceRoot or $SourceRoot\plugin_src."
 }
 
+$hooksPath = Join-Path $pluginSrc "hooks.json"
+$destHooks = Join-Path $destRoot "hooks.json"
+Get-Content -Raw -Encoding UTF8 -LiteralPath $hooksPath | ConvertFrom-Json | Out-Null
 $manifestPath = Join-Path $pluginSrc "plugin.json"
 try {
     Get-Content -Raw -Encoding UTF8 $manifestPath | ConvertFrom-Json | Out-Null
@@ -77,8 +81,8 @@ if (Get-Process -Name "computer-use-for-windows-cpp" -ErrorAction SilentlyContin
 
 New-Item -ItemType Directory -Force -Path $destBin | Out-Null
 Copy-Item $manifestPath (Join-Path $destRoot "plugin.json") -Force
-foreach ($sub in @("rules", "skills", "assets")) {
-    $srcSub    = Join-Path $pluginSrc $sub
+foreach ($sub in @("rules", "skills", "assets", "agents")) {
+    $srcSub = Join-Path $pluginSrc $sub
     $targetSub = Join-Path $destRoot $sub
     if (Test-Path $targetSub) {
         Remove-Item $targetSub -Recurse -Force
@@ -107,12 +111,21 @@ $mcpObj = [ordered]@{
 $mcpJson = ($mcpObj | ConvertTo-Json -Depth 6) + "`r`n"
 [System.IO.File]::WriteAllText((Join-Path $destRoot "mcp_config.json"), $mcpJson, $utf8NoBom)
 
+if ($DisableHooks) {
+    if (Test-Path -LiteralPath $destHooks) { Remove-Item -LiteralPath $destHooks -Force }
+} else {
+    Copy-Item -LiteralPath $hooksPath -Destination $destHooks -Force
+}
+Get-ChildItem $destRoot -Recurse -File -Filter *.json | ForEach-Object {
+    Get-Content -Raw -Encoding UTF8 -LiteralPath $_.FullName | ConvertFrom-Json | Out-Null
+}
+
 Write-Host "Running installed binary --self-test..."
 & $destExe --self-test | Out-Null
 if ($LASTEXITCODE -ne 0) {
     throw "Installed binary --self-test failed with exit code $LASTEXITCODE."
 }
 
-Write-Host "`nInstalled native Antigravity plugin (v1.0.0 by zero_and_zero) to:"
+Write-Host "`nInstalled native Antigravity plugin (v1.0.1 by zero_and_zero) to:"
 Write-Host "  $destRoot"
 Write-Host "`nNext: Restart Antigravity, open Plugins / Customizations, and confirm 'computer-use-for-windows-cpp' is enabled."

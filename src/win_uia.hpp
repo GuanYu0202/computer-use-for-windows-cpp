@@ -210,6 +210,12 @@ struct UiaInspectRequest {
     std::string name_contains;
 };
 
+inline void add_uia_hint(json& out) {
+    if (out.at("returned_count") <= 6) {
+        out["hint"] = "Possible custom/GPU canvas. Use take_screenshot with PNG crop and draw_grid:true, then paste_text for editors.";
+    }
+}
+
 inline std::optional<json> inspect_ui_tree_watchdog(
     const UiaInspectRequest& req,
     const MonitorSnapshot& snap,
@@ -534,7 +540,8 @@ inline std::optional<json> inspect_ui_tree_watchdog(
         out["title"] = win_info.has_value() ? (*win_info)["title"] : json(nullptr);
         out["process_name"] = win_info.has_value() ? (*win_info)["process_name"] : json(nullptr);
         out["monitor_id"] = fallback_monitor_id;
-        out["note"] = "Use node.monitor_id + node.center_norm directly with click_at/run_steps. If a self-drawn canvas (e.g. TSynEdit) exposes few nodes, fall back to PNG zoom + paste_text.";
+        out["note"] = "Use node.monitor_id + node.center_norm directly with click_at/run_steps.";
+        add_uia_hint(out);
         return out;
     }
 }

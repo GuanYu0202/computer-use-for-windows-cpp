@@ -26,13 +26,14 @@
 #include "win_uia.hpp"
 #include "win_window.hpp"
 #include "win_overlay.hpp"
+#include "win_hooks.hpp"
 
 using json = nlohmann::json;
 
 namespace {
 
 constexpr const char* kServerName = "computer-use-for-windows-cpp";
-constexpr const char* kServerVersion = "1.0.0";
+constexpr const char* kServerVersion = "1.0.1";
 constexpr const char* kServerAuthor = "zero_and_zero";
 constexpr const char* kLatestProtocolVersion = "2025-11-25";
 constexpr std::size_t kMaxRequestLineBytes = 4u * 1024u * 1024u;
@@ -343,6 +344,7 @@ json build_tools_list() {
                     {"y1", {{"type", "integer"}, {"minimum", 0}, {"maximum", 1000}}},
                     {"x2", {{"type", "integer"}, {"minimum", 0}, {"maximum", 1000}}},
                     {"y2", {{"type", "integer"}, {"minimum", 0}, {"maximum", 1000}}},
+                    {"draw_grid", {{"type", "boolean"}, {"default", false}, {"description", "Label monitor-relative ticks on the image only."}}},
                     {"show_cursor", {{"type", "boolean"}}},
                     {"max_width", {{"type", "integer"}, {"minimum", 320}, {"maximum", 3840}}},
                     {"max_height", {{"type", "integer"}, {"minimum", 320}, {"maximum", 3840}}},
@@ -592,6 +594,7 @@ json handle_tool_call(
             !get_opt_int(args, "y1", req.y1, err) ||
             !get_opt_int(args, "x2", req.x2, err) ||
             !get_opt_int(args, "y2", req.y2, err) ||
+            !get_opt_bool(args, "draw_grid", req.draw_grid, err) ||
             !get_opt_bool(args, "show_cursor", req.show_cursor, err) ||
             !get_opt_int(args, "max_width", req.max_width, err) ||
             !get_opt_int(args, "max_height", req.max_height, err) ||
@@ -769,6 +772,32 @@ json handle_tool_call(
     return {};
 }
 
+bool test_grid() {
+    using namespace win_cua;
+    CaptureRequest req;
+    if (req.draw_grid || grid_step(req) != 100 || grid_pixel(500, -1000, 1001, -1000, 1001, 501) != 250 ||
+        grid_pixel(1000, 0, 1920, 0, 1920, 1280) != 1279) return false;
+    req.draw_grid = true;
+    req.x1 = 213; req.x2 = 813; req.y1 = 400; req.y2 = 700;
+    if (grid_step(req) != 50) return false;
+    req.x2 = 513;
+    const RectPx target{-1000, 0, 1, 1001};
+    std::string err;
+    const auto crop = region_norm_to_px(target, req.x1, req.y1, req.x2, req.y2, err);
+    if (!crop || grid_step(req) != 25 || grid_pixel(375, -1000, 1001, crop->left, crop->width(), 151) != 81)
+        return false;
+    Gdiplus::Bitmap bmp(301, 301, PixelFormat32bppRGB);
+    {
+        Gdiplus::Graphics g(&bmp);
+        if (g.Clear(Gdiplus::Color(255, 0, 0, 0)) != Gdiplus::Ok ||
+            !draw_capture_grid(g, req, target, *crop, 301, 301)) return false;
+    }
+    Gdiplus::Color vertical, horizontal, between;
+    return bmp.GetPixel(162, 113, &vertical) == Gdiplus::Ok && vertical.GetBlue() > 0 &&
+           bmp.GetPixel(170, 125, &horizontal) == Gdiplus::Ok && horizontal.GetBlue() > 0 &&
+           bmp.GetPixel(170, 113, &between) == Gdiplus::Ok && between.GetBlue() == 0;
+}
+
 int run_self_test(
     const std::string& dpi_awareness,
     bool stdin_binary,
@@ -778,7 +807,7 @@ int run_self_test(
     std::string err;
     const auto snap = win_cua::query_monitors(dpi_awareness, err);
     if (!err.empty()) {
-        const json fail = {{"stage", "v1.0.0"}, {"ok", false}, {"error", err}};
+        const json fail = {{"stage", "v1.0.1"}, {"ok", false}, {"error", err}};
         std::string out = fail.dump(2) + "\n";
         std::fwrite(out.data(), 1, out.size(), stdout);
         return 1;
@@ -821,10 +850,15 @@ int run_self_test(
     }
 
     const auto elev = win_cua::is_self_elevated();
-    const bool all_ok = gdiplus_ok && exe_policy_ok && delphi_wrapper_ok && uia_ok && (sizeof(INPUT) == 40);
+    const bool grid_ok = gdiplus_ok && test_grid();
+    json sparse = {{"returned_count", 6}}, dense = {{"returned_count", 7}};
+    win_cua::add_uia_hint(sparse);
+    win_cua::add_uia_hint(dense);
+    const bool hints_ok = sparse.value("hint", "").find("draw_grid") != std::string::npos && !dense.contains("hint");
+    const bool all_ok = grid_ok && hints_ok && build_tools_list().size() == 16 && exe_policy_ok && delphi_wrapper_ok && uia_ok && (sizeof(INPUT) == 40);
     
     const json report = {
-        {"stage", "v1.0.0"},
+        {"stage", "v1.0.1"},
         {"ok", all_ok},
         {"server", kServerName},
         {"version", kServerVersion},
@@ -836,6 +870,8 @@ int run_self_test(
         {"dpi_awareness", snap.dpi_awareness},
         {"monitor_count", snap.monitors.size()},
         {"tool_count", build_tools_list().size()},
+        {"grid_unit_test_ok", grid_ok},
+        {"hint_unit_test_ok", hints_ok},
         {"exe_policy_unit_test_ok", exe_policy_ok},
         {"delphi_wrapper_unit_test_ok", delphi_wrapper_ok},
         {"overlay_enabled_by_env", win_cua::overlay::env_overlay_enabled()},
@@ -853,6 +889,11 @@ int run_self_test(
 }  // namespace
 
 int wmain(int argc, wchar_t* argv[]) {
+    if (argc == 2) {
+        const std::wstring_view arg(argv[1]);
+        if (arg == L"--hook-stop" || arg == L"--hook-pre-tool")
+            return win_cua::run_hook(arg == L"--hook-stop", arg == L"--hook-stop" ? json() : build_tools_list());
+    }
     const std::string dpi_awareness = win_cua::ensure_dpi_awareness();
     const bool stdin_binary = (_setmode(_fileno(stdin), _O_BINARY) != -1);
     const bool stdout_binary = (_setmode(_fileno(stdout), _O_BINARY) != -1);
@@ -866,7 +907,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
 
     Logger logger;
-    logger.info(std::string("v1.0.0 stdio server started (dpi=") + dpi_awareness +
+    logger.info(std::string("v1.0.1 stdio server started (dpi=") + dpi_awareness +
                 ", gdiplus=" + (gdiplus.ok() ? "ok" : "fail") + ")");
 
     StdinLineReader reader;

@@ -190,7 +190,7 @@ inline bool check_window_uipi(HWND hwnd, std::string& error_out, std::string* wa
     if (self_elev.has_value() && !(*self_elev)) {
         if (target_elev.has_value() && *target_elev) {
             error_out = "UIPI blocked: target window (pid=" + std::to_string(pid) +
-                        ") is elevated (Administrator) while this server is non-elevated.";
+                        ") is elevated (Administrator) while this server is non-elevated. hint: Stop and notify the user. Do not retry elevated input.";
             return false;
         }
         if (!target_elev.has_value() && warning_out != nullptr) {

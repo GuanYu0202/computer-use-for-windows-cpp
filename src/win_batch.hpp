@@ -440,14 +440,15 @@ inline json execute_batch_tool(const json& args, const std::string& dpi_awarenes
                 } else if (safety::check_hwnd_policy(pol, target, step_err)) {
                     res = focus_window_by_hwnd(st.hwnd, snap, step_err);
                     if (res && !res->value("focused", false)) {
-                        step_err = res->value("note", "focus_window did not activate target window.");
+                        step_err = res->value("note", "focus_window did not activate target window.") +
+                                   " hint: " + res->value("hint", "Check focus.");
                         res.reset();
                     }
                 }
                 break;
             }
             case BatchAction::MoveMouse:
-                res = move_mouse_norm(snap, st.monitor_id, st.x, st.y, step_err);
+                res = move_mouse_norm(snap, st.monitor_id, st.x, st.y, step_err, pol);
                 break;
             case BatchAction::ClickAt:
                 res = click_at_norm(snap, st.monitor_id, st.x, st.y, st.button, st.double_click, step_err, pol);

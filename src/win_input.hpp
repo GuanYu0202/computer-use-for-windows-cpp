@@ -327,9 +327,11 @@ inline bool write_clipboard_unicode_text(const std::wstring& text, std::string& 
     return true;
 }
 
+inline constexpr char kDriftHint[] = "Check cursor confinement and monitor_id. Re-locate with take_screenshot draw_grid:true before further input.";
+
 inline bool move_cursor_checked(int px, int py, POINT& actual_out, bool& drifted_out, std::string& error_out) {
     if (!SetCursorPos(px, py)) {
-        error_out = "SetCursorPos failed (Win32 error=" + std::to_string(GetLastError()) + ").";
+        error_out = "SetCursorPos failed (Win32 error=" + std::to_string(GetLastError()) + "). hint: Check desktop access and elevation before retrying.";
         return false;
     }
     actual_out = POINT{px, py};
@@ -345,7 +347,8 @@ inline std::optional<json> move_mouse_norm(
     std::string_view monitor_id,
     int x,
     int y,
-    std::string& error_out
+    std::string& error_out,
+    const safety::WindowPolicy* policy = nullptr
 ) {
     if (!safety::check_abort(error_out)) return std::nullopt;
     const auto target = resolve_capture_target(snap, monitor_id, error_out);
@@ -360,6 +363,8 @@ inline std::optional<json> move_mouse_norm(
         return std::nullopt;
     }
 
+    std::string warning;
+    if (!safety::check_point_target(snap, *px, *py, error_out, &warning, policy)) return std::nullopt;
     POINT actual{};
     bool drifted = false;
     if (!move_cursor_checked(*px, *py, actual, drifted, error_out)) return std::nullopt;
@@ -370,9 +375,11 @@ inline std::optional<json> move_mouse_norm(
         {"requested_pixel", {{"x", *px}, {"y", *py}}},
         {"actual_pixel", {{"x", static_cast<int>(actual.x)}, {"y", static_cast<int>(actual.y)}}},
     };
+    if (!warning.empty()) out["warning"] = warning;
     if (drifted) {
         out["warning"] = "Actual cursor differs from requested pixel (possible ClipCursor or monitor boundary).";
     }
+    if (drifted) out["hint"] = kDriftHint;
     return out;
 }
 
@@ -440,6 +447,7 @@ inline std::optional<json> click_at_norm(
     } else if (drifted) {
         out["warning"] = "Actual cursor differs from requested pixel (possible ClipCursor or monitor boundary).";
     }
+    if (drifted) out["hint"] = kDriftHint;
     return out;
 }
 
@@ -521,7 +529,7 @@ inline std::optional<json> drag_at_norm(
     overlay::show_ripple(*ex, *ey, overlay::RippleKind::Drag);
 
     POINT end_actual{};
-    GetCursorPos(&end_actual);
+    const bool end_known = GetCursorPos(&end_actual) != FALSE;
 
     json out = {
         {"action", "drag"},
@@ -534,6 +542,9 @@ inline std::optional<json> drag_at_norm(
     };
     if (!warning.empty()) {
         out["warning"] = warning;
+    }
+    if (start_drifted || !end_known || std::abs(end_actual.x - *ex) > 2 || std::abs(end_actual.y - *ey) > 2) {
+        out["hint"] = kDriftHint;
     }
     return out;
 }

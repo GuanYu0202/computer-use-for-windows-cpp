@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = "1.0.0"
+    [string]$Version = "1.0.1"
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,13 +24,23 @@ Push-Location $root
 try {
     $manifestPath = Join-Path $root "plugin_src\plugin.json"
     try {
-        Get-Content -Raw -Encoding UTF8 $manifestPath | ConvertFrom-Json | Out-Null
+        $manifest = Get-Content -Raw -Encoding UTF8 $manifestPath | ConvertFrom-Json
     } catch {
         throw "Invalid JSON in ${manifestPath}: $($_.Exception.Message)"
     }
 
-    cmake -S . -B build -A x64
+    if ($manifest.version -ne $Version) {
+        throw "Manifest version $($manifest.version) does not match requested version $Version."
+    }
+    Get-Content -Raw -Encoding UTF8 (Join-Path $root "plugin_src\hooks.json") | ConvertFrom-Json | Out-Null
+    if ($env:CMAKE_GENERATOR -eq "Ninja Multi-Config") {
+        cmake -S . -B build
+    } else {
+        cmake -S . -B build -A x64
+    }
+    if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
     cmake --build build --config Release
+    if ($LASTEXITCODE -ne 0) { throw "Release build failed." }
 
     $exe = Join-Path $root "build\Release\computer-use-for-windows-cpp.exe"
     & $exe --self-test | Out-Null
@@ -46,7 +56,7 @@ try {
 
     Copy-Item $exe (Join-Path $stageDir "bin\computer-use-for-windows-cpp.exe") -Force
     Copy-Item $manifestPath (Join-Path $stageDir "plugin.json") -Force
-    foreach ($sub in @("rules", "skills", "assets")) {
+    foreach ($sub in @("rules", "skills", "assets", "agents")) {
         $srcSub = Join-Path $root "plugin_src\$sub"
         if (Test-Path $srcSub) {
             Copy-Item $srcSub (Join-Path $stageDir $sub) -Recurse -Force
@@ -58,6 +68,11 @@ try {
         if (Test-Path $docPath) {
             Copy-Item $docPath (Join-Path $stageDir $doc) -Force
         }
+    }
+
+    Copy-Item (Join-Path $root "plugin_src\hooks.json") $stageDir -Force
+    Get-ChildItem $stageDir -Recurse -File -Filter *.json | ForEach-Object {
+        Get-Content -Raw -Encoding UTF8 -LiteralPath $_.FullName | ConvertFrom-Json | Out-Null
     }
 
     $hashLines = Get-ChildItem $stageDir -Recurse -File | Sort-Object FullName | ForEach-Object {
